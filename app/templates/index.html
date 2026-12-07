@@ -1,0 +1,310 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#12242e">
+  <title>{{ title }}</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/static/styles.css">
+  <script src="/assets/plotly.js" defer></script>
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to workspace</a>
+  <div class="shell">
+    <aside class="sidebar" aria-label="Workbench navigation">
+      <a class="brand" href="#workspace">
+        <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span>Financial AI <small>Research Workbench</small></span>
+      </a>
+      <nav aria-label="Views">
+        <a href="#workspace" data-page="workspace" aria-current="page"><i aria-hidden="true">▣</i> Agent Workspace</a>
+        <a href="#portfolio" data-page="portfolio"><i aria-hidden="true">▥</i> Portfolio &amp; Hedging</a>
+        <a href="#replay" data-page="replay"><i aria-hidden="true">▷</i> Market Replay</a>
+        <a href="#evaluation" data-page="evaluation"><i aria-hidden="true">◫</i> Evaluation</a>
+      </nav>
+      <div class="sidebar-footer">
+        <div><span class="dot"></span> Historical simulation</div>
+        <small>Local research workspace</small>
+      </div>
+    </aside>
+    <div class="body">
+      <header class="topbar">
+        <div class="breadcrumb">Workbench <span aria-hidden="true">/</span> <strong id="breadcrumb">Agent Workspace</strong></div>
+        <div class="toolbar">
+          <span class="tag mode" id="data-mode"><span class="dot"></span> Local data</span>
+          <button type="button" class="button secondary" id="settings-open">Study settings</button>
+          <button type="button" class="button primary" id="import-open"><span aria-hidden="true">＋</span> Import data</button>
+        </div>
+      </header>
+      <main id="main" tabindex="-1">
+        <header class="hero">
+          <h1 id="page-title">Agent Workspace</h1>
+          <p id="page-intro">Review historical market evidence, forecasts, and the agent’s hedge proposal.</p>
+        </header>
+        <p class="notice danger" id="global-error" role="alert" hidden></p>
+        <div class="notice getting-started" id="no-dataset">
+          <div><strong>Start with a market dataset</strong>
+            <p>Import adjusted daily equity prices or Kenneth French daily returns.</p>
+          </div>
+          <button type="button" class="button secondary" id="fixture">Load synthetic fixture</button>
+        </div>
+        <form class="card scope" id="scope" aria-label="Market data scope">
+          <label class="field dataset-field"><span>Dataset</span><select id="dataset" aria-label="Dataset"></select></label>
+          <label class="field"><span>Benchmark</span><select id="benchmark" aria-label="Benchmark"></select></label>
+          <details class="basket" id="basket-picker">
+            <summary><span class="field-title">Long portfolio</span><strong id="basket-summary">Select instruments</strong></summary>
+            <div class="basket-menu" id="basket-options"></div>
+          </details>
+          <label class="field"><span>Chart instrument</span><select id="focus" aria-label="Chart instrument"></select></label>
+          <label class="field"><span>Chart from</span><input type="date" id="chart-start"></label>
+          <label class="field"><span>Decision date</span><input type="date" id="decision-date"></label>
+          <button type="submit" class="button secondary data-action" id="scope-submit">Update window</button>
+          <div class="scope-foot">
+            <span id="scope-note">Trading dates and evidence appear after import.</span>
+            <button type="button" id="provenance-open" class="text-button data-action">Data provenance</button>
+          </div>
+        </form>
+
+        <section id="workspace" aria-label="Agent Workspace">
+          <h2 class="section-label">Agent role</h2>
+          <div class="agent-picker" id="agent-picker"></div>
+          <div class="work-grid">
+            <div class="stack">
+              <div class="card metrics-strip" aria-label="Forecast and exposure">
+                <div><span>5-session return</span><strong id="forecast-return">—</strong><small id="forecast-interval">Benchmark forecast</small></div>
+                <div><span>5-session volatility</span><strong id="forecast-volatility">—</strong><small id="forecast-vol-interval">Benchmark forecast</small></div>
+                <div><span>Portfolio beta</span><strong id="portfolio-beta">—</strong><small>60-session estimate</small></div>
+              </div>
+              <section class="card">
+                <div class="card-head wrap">
+                  <div><h2>Market history</h2><p id="chart-caption">Import data to view past market movements.</p></div>
+                  <div class="segmented" id="market-tabs" aria-label="Market chart">
+                    <button type="button" data-chart="index_level" aria-pressed="true">Price</button>
+                    <button type="button" data-chart="returns" aria-pressed="false">Returns</button>
+                    <button type="button" data-chart="rolling_vol" aria-pressed="false">Volatility</button>
+                  </div>
+                </div>
+                <div class="chart" id="market-chart" role="img" aria-label="Historical market chart"></div>
+              </section>
+              <section class="card">
+                <div class="card-head"><div><h2>Financial tool calls</h2><p>Expand evidence to inspect tool inputs and outputs.</p></div><span class="tag" id="tool-count">0 calls</span></div>
+                <div class="tool-list" id="workspace-tools"><p class="empty">Run an agent review to populate this log.</p></div>
+              </section>
+            </div>
+            <aside class="card review-panel" aria-label="Agent review panel">
+              <div class="card-head"><div><h2>Agent review</h2><p id="agent-active">Risk and Hedging Agent</p></div></div>
+              <div class="review-controls">
+                <label class="field"><span>Forecast model</span><select id="forecast-model"></select></label>
+                <label class="field"><span>LLM backend</span><select id="backend"></select></label>
+                <form id="question-form">
+                  <label class="field"><span>Research question <small>(optional)</small></span><textarea id="question" rows="3" maxlength="1200" placeholder="How would a hedge change five-session downside risk?"></textarea></label>
+                  <button type="submit" id="review-run" class="button primary data-action">Run agent review <span aria-hidden="true">→</span></button>
+                </form>
+              </div>
+              <p id="review-error" class="inline-error" role="alert" hidden></p>
+              <div class="review-result" id="review-result"><p class="empty">The review will use evidence available through the selected session close.</p></div>
+            </aside>
+          </div>
+        </section>
+
+        <section id="portfolio" aria-label="Portfolio and Hedging" hidden>
+          <div class="split-grid">
+            <section class="card">
+              <div class="card-head"><div><h2>Long allocation</h2><p>Equal weights at each daily mark.</p></div><span class="tag" id="allocation-beta">β —</span></div>
+              <div id="allocation" class="allocation"><p class="empty">Load a portfolio to see its weights.</p></div>
+            </section>
+            <section class="card hedge-editor">
+              <div class="card-head"><div><h2>Hedge ratio</h2><p>Short notional as a share of start-of-hold NAV.</p></div><span class="tag mode">Offline</span></div>
+              <div class="card-body stack tight">
+                <div class="hedge-values"><div><small>Current target</small><strong id="current-ratio">0%</strong></div>
+                  <div><small>Agent proposal</small><strong id="proposed-ratio">—</strong></div>
+                  <div><small>Manual preview</small><strong id="manual-ratio">0%</strong></div></div>
+                <label class="sr-only" for="ratio-slider">Preview hedge ratio</label>
+                <input id="ratio-slider" type="range" min="0" max="10" step="1" value="0" disabled>
+                <div class="slider-scale"><span>0%</span><span id="ratio-maximum">100%</span></div>
+                <div class="actions">
+                  <button id="propose" type="button" class="button secondary data-action">Get agent proposal</button>
+                  <button id="apply-manual" type="button" class="button secondary data-action">Apply manual ratio</button>
+                  <button id="apply-proposal" type="button" class="button primary" disabled>Apply proposal</button>
+                </div>
+                <p id="portfolio-message" class="muted" aria-live="polite"></p>
+              </div>
+            </section>
+          </div>
+          <section class="card">
+            <div class="card-head wrap"><div><h2>Candidate risk comparison</h2><p id="candidate-mode">Prospective five-session risk estimates.</p></div><span class="tag mode">Prospective</span></div>
+            <div class="card-body">
+              <div class="risk-delta" id="risk-delta"></div>
+              <div class="table-wrap" id="candidates"><p class="empty">A complete 60-session history is needed to compare ratios.</p></div>
+            </div>
+          </section>
+          <section class="card">
+            <div class="card-head"><div><h2>Historical hold comparison</h2><p id="hold-caption">Apply a ratio to compare the next complete historical hold against the unhedged control.</p></div><span class="tag">Realised</span></div>
+            <div class="chart" id="hold-chart" role="img" aria-label="Historical hedged and unhedged portfolio values"></div>
+          </section>
+        </section>
+
+        <section id="replay" aria-label="Market Replay" hidden>
+          <form id="replay-form" class="card run-form">
+            <div class="card-head"><div><h2>Replay a test window</h2><p>Review decisions and portfolio marks in historical order.</p></div></div>
+            <div class="card-body form-grid">
+              <label class="field"><span>Hedging strategy</span><select id="replay-strategy"></select></label>
+              <label class="field"><span>Test from</span><input type="date" id="replay-start"></label>
+              <label class="field"><span>Test through</span><input type="date" id="replay-end"></label>
+              <button class="button primary data-action" id="replay-build" type="submit">Build replay</button>
+            </div>
+            <div class="progress-wrap" id="replay-progress" aria-live="polite" hidden></div>
+          </form>
+          <div id="replay-results" class="stack" hidden>
+            <section class="card">
+              <div class="card-head wrap"><div><h2>Historical timeline</h2><p id="replay-label"></p></div><span id="replay-date" class="tag mode"></span></div>
+              <div class="card-body replay-controls">
+                <div class="actions">
+                  <button id="play" class="button primary" type="button">▷ Play</button>
+                  <button id="pause" class="button secondary" type="button">Pause</button>
+                  <button id="reset" class="button secondary" type="button">Reset</button>
+                </div>
+                <label class="timeline"><span class="sr-only">Replay timeline</span><input id="timeline" type="range" min="0" max="0" value="0"></label>
+                <label class="field replay-day"><span class="sr-only">Jump to session</span><input type="date" id="jump"></label>
+                <label class="field"><span class="sr-only">Playback speed</span><select id="speed"><option value="1">1×</option><option value="2">2×</option><option value="4">4×</option><option value="8">8×</option></select></label>
+              </div>
+            </section>
+            <div class="split-grid">
+              <section class="card"><div class="card-head"><div><h2>Market index</h2><p>Rebased to 100 at the start of replay.</p></div></div><div class="chart short" id="replay-market" role="img" aria-label="Replayed market index"></div></section>
+              <section class="card"><div class="card-head"><div><h2>Rolling market volatility</h2><p>20 sessions, annualised.</p></div></div><div class="chart short" id="replay-vol" role="img" aria-label="Replayed rolling market volatility"></div></section>
+              <section class="card"><div class="card-head"><div><h2>Portfolio NAV</h2><p>Daily simulated marks.</p></div></div><div class="chart short" id="replay-nav" role="img" aria-label="Replayed portfolio NAV"></div></section>
+              <section class="card"><div class="card-head"><div><h2>Hedge ratio</h2><p>Effective at the recorded execution mark.</p></div></div><div class="chart short" id="replay-hedge" role="img" aria-label="Replayed hedge ratio"></div></section>
+            </div>
+            <div class="split-grid">
+              <section class="card"><div class="card-head"><div><h2>Agent decisions</h2><p>Select a decision to jump to its evidence.</p></div></div><div id="replay-decisions" class="card-body"></div></section>
+              <section class="card"><div class="card-head"><div><h2>Tool-call log</h2><p>Evidence used by the most recent decision.</p></div></div><div id="replay-tools" class="tool-list"></div></section>
+            </div>
+          </div>
+        </section>
+
+        <section id="evaluation" aria-label="Evaluation" hidden>
+          <form id="evaluation-form" class="card">
+            <div class="card-head wrap"><div><h2>Experiment design</h2><p>Pair policies on the same held-out period, portfolio, and execution costs.</p></div>
+              <button id="eval-settings" type="button" class="button secondary">Costs &amp; partitions</button></div>
+            <div class="card-body stack">
+              <div class="form-grid eval-fields">
+                <label class="field"><span>Test period</span><select id="test-period">
+                  <option value="all">Full held-out period</option><option value="covid">COVID-19 market crisis</option>
+                  <option value="2022">2022 market downturn</option><option value="custom">Custom range</option></select></label>
+                <label class="field"><span>Test from</span><input type="date" id="eval-start"></label>
+                <label class="field"><span>Test through</span><input type="date" id="eval-end"></label>
+                <label class="field"><span>Agent role</span><select id="eval-agent"></select></label>
+                <label class="field"><span>LLM backend</span><select id="eval-backend"></select></label>
+                <label class="field"><span>Policy forecast model</span><select id="policy-model"></select></label>
+                <label class="field"><span>Fixed hedge ratio</span><input id="fixed-ratio" type="number" min="0" max="1" step=".05" value=".5"></label>
+              </div>
+              <div class="checkbox-columns">
+                <fieldset><legend>Forecast models</legend><div id="eval-models" class="check-grid"></div></fieldset>
+                <fieldset><legend>Hedge strategies</legend><div id="eval-strategies" class="check-grid wide"></div></fieldset>
+              </div>
+              <div class="actions">
+                <label class="check"><input id="mask" type="checkbox" checked> Mask dates and symbols</label>
+                <label class="check"><input id="cache-only" type="checkbox"> LLM cache only</label>
+                <button id="eval-run" type="submit" class="button primary data-action">Run experiment <span aria-hidden="true">→</span></button>
+              </div>
+            </div>
+            <div class="progress-wrap" id="eval-progress" aria-live="polite" hidden></div>
+          </form>
+          <div id="evaluation-results" class="stack" hidden>
+            <section class="card">
+              <div class="card-head wrap"><div><h2>Experiment results</h2><p id="eval-summary"></p></div>
+                <div class="actions">
+                  <button id="replay-experiment" class="button secondary" type="button">Replay experiment</button>
+                  <a class="button secondary" id="export-json">Export JSON</a><a class="button secondary" id="export-csv">Export CSV ZIP</a>
+                </div>
+              </div>
+              <div class="card-body stack tight">
+                <p id="eval-fallback" class="notice warning" hidden></p>
+                <div class="segmented" id="eval-tabs" aria-label="Performance chart">
+                  <button type="button" data-chart="cumulative_return" aria-pressed="true">Cumulative return</button>
+                  <button type="button" data-chart="drawdown" aria-pressed="false">Drawdown</button>
+                  <button type="button" data-chart="hedge" aria-pressed="false">Hedge ratio</button>
+                  <button type="button" data-chart="rolling_volatility" aria-pressed="false">Rolling volatility</button>
+                </div>
+              </div>
+              <div class="chart evaluation-chart" id="evaluation-chart" role="img" aria-label="Historical performance comparison"></div>
+            </section>
+            <section class="card"><div class="card-head"><div><h2>Portfolio performance</h2><p>All costs are shown per unit of starting NAV.</p></div></div><div id="performance" class="card-body table-wrap"></div></section>
+            <section class="card">
+              <div class="card-head wrap"><div><h2>Forecasts versus outcomes</h2><p>Five-session benchmark return, indexed by decision date.</p></div>
+                <label class="field"><span class="sr-only">Forecast chart model</span><select id="forecast-filter"></select></label></div>
+              <div class="chart" id="forecast-chart" role="img" aria-label="Forecast and realized benchmark returns"></div>
+              <div id="forecast-metrics" class="card-body table-wrap"></div>
+            </section>
+            <section class="card"><div class="card-head"><div><h2>Market conditions</h2><p>Subsets of realised test marks. Gaps separate noncontiguous sessions.</p></div></div><div id="conditions" class="card-body table-wrap"></div></section>
+            <section class="card"><div class="card-head"><div><h2>Agent decision quality</h2><p>Validation, evidence citations, fallback use, and live inference time.</p></div></div><div id="agent-metrics" class="card-body table-wrap"></div></section>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <dialog class="dialog" id="import-dialog">
+    <div class="card-head"><div><h2>Import historical data</h2><p>Save a versioned source file and its provenance.</p></div><button class="icon-button dialog-close" type="button" aria-label="Close import">×</button></div>
+    <div class="card-body stack">
+      <label class="field"><span>Source type</span><select id="import-type"><option value="csv">Adjusted price CSV</option><option value="french">Kenneth French returns</option><option value="yahoo" hidden>Yahoo Finance</option></select></label>
+      <form id="import-csv" class="stack tight" data-import="csv">
+        <label class="field"><span>Daily market CSV</span><input type="file" name="file" accept=".csv,text/csv" required><small>Include the benchmark and at least one long instrument. Use Date, Symbol, Adj Open and Adj Close.</small></label>
+        <div class="form-grid">
+          <label class="field"><span>Dataset name</span><input name="label" maxlength="100" required placeholder="US equity ETF history"></label>
+          <label class="field"><span>Benchmark</span><input name="benchmark" value="SPY" maxlength="30" required></label>
+          <label class="field"><span>Source</span><input name="source" maxlength="500" required placeholder="Vendor or archive name"></label>
+          <label class="field"><span>Source download date (if known)</span><input name="download_date" type="date"></label>
+        </div>
+        <label class="check"><input name="adjusted" type="checkbox" value="true"> Bare Open and Close are already total-return adjusted</label>
+        <button class="button primary" type="submit">Import price archive</button>
+      </form>
+      <form id="import-french" class="stack tight" data-import="french" hidden>
+        <p class="muted">Upload the original daily files in CSV or ZIP format. The experiment reconstructs a market return from Mkt-RF and RF.</p>
+        <a class="text-button" href="https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/data_library.html" target="_blank" rel="noreferrer">Kenneth French Data Library ↗</a>
+        <label class="field"><span>Daily industry portfolios</span><input type="file" name="industries" accept=".csv,.zip" required></label>
+        <label class="field"><span>Daily factors file</span><input type="file" name="factors" accept=".csv,.zip" required></label>
+        <div class="form-grid">
+          <label class="field"><span>Dataset name</span><input name="label" value="Kenneth French daily industry portfolios" maxlength="100" required></label>
+          <label class="field"><span>Source download date (if known)</span><input name="download_date" type="date"></label>
+        </div>
+        <button class="button primary" type="submit">Import daily returns</button>
+      </form>
+      <form id="import-yahoo" class="stack tight" data-import="yahoo" hidden>
+        <label class="field"><span>Dataset name</span><input name="label" value="Yahoo Finance daily market history" required></label>
+        <label class="field"><span>Symbols (comma separated)</span><input name="symbols" id="yahoo-symbols" required></label>
+        <div class="form-grid">
+          <label class="field"><span>Benchmark</span><input name="benchmark" value="SPY" required></label>
+          <label class="field"><span>From</span><input name="start" type="date" value="2005-01-01" required></label>
+          <label class="field"><span>Through</span><input name="end" type="date" value="2025-12-31" required></label>
+        </div>
+        <button class="button primary" type="submit">Download adjusted prices</button>
+      </form>
+      <p class="inline-error" id="import-error" role="alert" hidden></p>
+    </div>
+  </dialog>
+
+  <dialog class="dialog" id="settings-dialog">
+    <div class="card-head"><div><h2>Study settings</h2><p>Shared by the workspace, replay, and evaluation.</p></div><button class="icon-button dialog-close" type="button" aria-label="Close settings">×</button></div>
+    <form class="card-body stack" id="settings-form">
+      <fieldset><legend>Costs and exposure</legend><div id="cost-inputs" class="form-grid"></div></fieldset>
+      <div class="form-grid">
+        <label class="field"><span>Hedge grid step</span><select id="grid-step"><option value=".05">5%</option><option value=".1" selected>10%</option><option value=".2">20%</option><option value=".25">25%</option></select></label>
+        <label class="field"><span>Random seed</span><input type="number" id="seed" min="0" max="2147483647" value="42" required></label>
+      </div>
+      <label class="check"><input type="checkbox" id="custom-split"> Set training, validation and test dates</label>
+      <div id="partition-inputs" class="form-grid" hidden></div>
+      <p id="settings-note" class="muted">Use the 2005–2015, 2016–2018, and 2019–2025 split when coverage permits.</p>
+      <p id="settings-error" class="inline-error" role="alert" hidden></p>
+      <button type="submit" class="button primary">Save study settings</button>
+    </form>
+  </dialog>
+
+  <dialog class="dialog" id="provenance-dialog">
+    <div class="card-head"><div><h2>Data provenance</h2><p id="provenance-range"></p></div><button class="icon-button dialog-close" type="button" aria-label="Close provenance">×</button></div>
+    <div class="card-body stack" id="provenance-body"></div>
+  </dialog>
+</body>
+</html>

@@ -1,0 +1,23 @@
+{
+  "dataset": "import-first",
+  "forecast_models": ["mean", "ewma", "random_forest", "xgboost"],
+  "policy_model": "random_forest",
+  "strategies": ["none", "fixed", "min_variance", "forecast_rules", "llm_only", "forecast_agent"],
+  "agent": "hedging",
+  "backend": "rules",
+  "mask": true,
+  "cache_only": false,
+  "seed": 42,
+  "fixed_ratio": 0.5,
+  "grid_step": 0.1,
+  "costs": {
+    "hedge_trade_bps": 5,
+    "long_trade_bps": 0,
+    "borrow_bps": 30,
+    "financing_bps": 0,
+    "additional_dividend_bps": 0,
+    "collateral_fraction": 1,
+    "max_gross_exposure": 2,
+    "risk_free_bps": 0
+  }
+}

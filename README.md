@@ -76,7 +76,7 @@ ollama pull qwen2.5:0.5b-base-q4_K_M
 ollama list
 ```
 
-Start Ollama if it is not already listening. Select the Ollama backend in Agent Workspace or Evaluation. `WORKBENCH_OLLAMA_URL` sets the local daemon address when using a different port. Model temperature is zero and the study seed is recorded. The small Base checkpoint can return weak or incomplete reasoning. The backend validates the response shape, hedge grid, required evidence citations, and basic rationale content. Each invalid or unavailable decision uses the same deterministic candidate policy, with a recorded fallback reason.
+Start Ollama if it is not already listening. Select the Ollama backend in Agent Workspace or Evaluation. `WORKBENCH_OLLAMA_URL` sets the local daemon address when using a different port. Model temperature is zero and the study seed is recorded. Ollama’s response schema fixes the required citations and constrains the action to the hedge grid. The backend validates both providers’ outputs and shows the selected candidate’s calculated risk and costs alongside the model explanation. The small Base checkpoint can return weak or incomplete reasoning. Each invalid or unavailable decision uses the deterministic candidate policy, with a recorded fallback reason.
 
 **Configured API** accepts an OpenAI-compatible Chat Completions endpoint with JSON mode, `seed`, `temperature`, and `max_completion_tokens`. Copy `.env.example` to `.env` and set `WORKBENCH_API_BASE` (including the provider’s `/v1` prefix), `WORKBENCH_API_MODEL` and `WORKBENCH_API_KEY`. When this backend is selected, the review sends the current evidence and any unmasked question to that endpoint. The optional API backend uses the same local decision validation.
 

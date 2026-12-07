@@ -1,0 +1,14 @@
+/.env
+/.venv/
+/data/raw/*
+!/data/raw/.gitkeep
+/data/processed/*
+!/data/processed/.gitkeep
+/models/*
+!/models/.gitkeep
+/experiments/results/*
+!/experiments/results/.gitkeep
+/logs/
+__pycache__/
+.pytest_cache/
+*.pyc
